@@ -1,0 +1,19 @@
+# Answer to challenge 4: allow traffic from the OpenShift router only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-router
+spec:
+  podSelector:
+    matchLabels:
+      app: payments
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+      ports:
+        - protocol: TCP
+          port: 8080

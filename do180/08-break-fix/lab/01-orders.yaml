@@ -1,0 +1,28 @@
+# Broken on purpose. Try not to read this file first.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+    spec:
+      containers:
+        - name: orders
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          command: ["sh", "-c", "echo started; exec slep infinity"]
+          envFrom:
+            - configMapRef:
+                name: orders-settings

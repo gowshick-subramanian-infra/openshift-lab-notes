@@ -1,0 +1,25 @@
+# Broken on purpose. Try not to read this file first.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reports
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reports
+  template:
+    metadata:
+      labels:
+        app: reports
+    spec:
+      containers:
+        - name: reports
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          resources:
+            requests:
+              cpu: "64"
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          command: ["sh", "-c", "echo started; exec sleep infinity"]

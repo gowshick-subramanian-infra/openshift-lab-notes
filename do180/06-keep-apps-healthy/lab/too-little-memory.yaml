@@ -1,0 +1,31 @@
+# Broken on purpose: the app needs more memory than its limit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hungry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hungry
+  template:
+    metadata:
+      labels:
+        app: hungry
+    spec:
+      containers:
+        - name: hungry
+          image: registry.access.redhat.com/ubi9/python-312:latest
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 64Mi
+          command: ["python3", "-c"]
+          args:
+            - |
+              import time
+              data = b"x" * (150 * 1024 * 1024)
+              print("holding 150 MiB", flush=True)
+              time.sleep(86400)

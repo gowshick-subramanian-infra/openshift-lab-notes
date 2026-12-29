@@ -1,0 +1,110 @@
+# Probes, spreading, an autoscaler and a disruption budget together.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: healthy-nginx
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      root /tmp/site;
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: healthy
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: healthy
+  template:
+    metadata:
+      labels:
+        app: healthy
+    spec:
+      containers:
+        - name: healthy
+          image: docker.io/nginxinc/nginx-unprivileged:1.27
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          command: ["sh", "-c"]
+          args:
+            - mkdir -p /tmp/site && echo healthy > /tmp/site/index.html && exec nginx -g 'daemon off;'
+          startupProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 10
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: conf
+          configMap:
+            name: healthy-nginx
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: healthy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: healthy
+spec:
+  selector:
+    app: healthy
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: healthy
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: healthy
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: healthy
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: healthy

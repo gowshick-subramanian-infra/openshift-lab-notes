@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+data:
+  MODE: practice
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-login
+stringData:
+  PASSWORD: change-me
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: settings-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: settings-demo
+  template:
+    metadata:
+      labels:
+        app: settings-demo
+    spec:
+      containers:
+        - name: settings-demo
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          command: ["sh", "-c", "echo mode is $MODE; ls /etc/app-login; exec sleep infinity"]
+          envFrom:
+            - configMapRef:
+                name: app-settings
+          volumeMounts:
+            - name: login
+              mountPath: /etc/app-login
+              readOnly: true
+      volumes:
+        - name: login
+          secret:
+            secretName: app-login

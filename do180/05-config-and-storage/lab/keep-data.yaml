@@ -1,0 +1,44 @@
+# Adds one line to a file on the volume each time the pod starts.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: keep-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keep-data
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: keep-data
+  template:
+    metadata:
+      labels:
+        app: keep-data
+    spec:
+      containers:
+        - name: keep-data
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          command: ["sh", "-c", "date >> /data/starts.txt; exec sleep infinity"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: keep-data
