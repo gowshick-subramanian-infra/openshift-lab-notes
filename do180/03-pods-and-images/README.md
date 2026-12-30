@@ -63,6 +63,63 @@ If the app starts by hand with `--as-root` but not without it, you have a permis
 - Reading `oc logs` without `--previous`, and seeing only the newest attempt.
 - `EXPOSE` in an image only documents a port. It doesn't open anything.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                            WHY WON'T MY POD START?
+================================================================================
+
+[ 1. READ THE STATUS ]
+======================
+Purpose: Let the status choose the command.
+
+  oc get pods
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Which Status?                                                             │
+│      Pending                    : oc describe pod. Node or PVC               │
+│      ImagePullBackOff           : oc describe pod. Name, login, limit        │
+│      CreateContainerConfigError : oc describe pod. ConfigMap or Secret       │
+│      CrashLoopBackOff           : oc logs --previous                         │
+│      OOMKilled                  : oc describe pod. Memory limit              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. "PERMISSION DENIED" ]
+==========================
+Purpose: Check if the image expects to be root.
+
+  THE LOG SHOWS A PERMISSION ERROR
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Know the Rule                                                             │
+│    - restricted-v2 gives the container a random user ID, in group 0.         │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Test It                                                                   │
+│    - oc debug deployment/<NAME>                                              │
+│    - oc debug deployment/<NAME> --as-root   (needs permission)               │
+│    - It works only as root: this is a permissions problem.                   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Fix the Image                                                             │
+│    - Group 0 can write to the folders. The port is above 1024.               │
+│    - Or use an unprivileged image.                                           │
+│    - The anyuid SCC is a last resort that someone has approved.              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Try it
 
 **Task.** Apply [lab/needs-root.yaml](lab/needs-root.yaml). The pod crashes. Find out why, and fix it **without** changing any SCC.

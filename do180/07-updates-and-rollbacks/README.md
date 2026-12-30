@@ -62,6 +62,69 @@ Automatic triggers are handy in test. In production, many teams prefer a person 
 - `rollout undo` twice brings you back to the bad version.
 - Changing only the number of replicas doesn't create a new revision.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                              CHANGE AN APP SAFELY
+================================================================================
+
+[ 1. RELEASE ]
+==============
+Purpose: Replace the pods without downtime.
+
+  A NEW IMAGE IS READY
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Start the Update                                                          │
+│    - oc set image deployment/web web=<NEW-IMAGE>                             │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. OpenShift Starts a New Pod                                                │
+│    - With maxUnavailable: 0, the old pods keep working.                      │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. The Readiness Probe Decides                                               │
+│      Ready     : an old pod stops. Repeat for the next one.                  │
+│      Not ready : the update waits. Users stay on the old pods.               │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Watch It                                                                  │
+│    - oc rollout status deployment/web                                        │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. ROLL BACK ]
+================
+Purpose: Return to the last good version.
+
+  THE NEW VERSION IS BAD
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Undo                                                                      │
+│    - oc rollout undo deployment/web                                          │
+│    - With GitOps, roll back in Git instead.                                  │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Check What Didn't Go Back                                                 │
+│    - ConfigMaps, Secrets and database changes stay as they are.              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Try it
 
 **Task 1.** Apply [lab/release.yaml](lab/release.yaml). Release a tag that doesn't exist, check that users aren't affected, then roll back.

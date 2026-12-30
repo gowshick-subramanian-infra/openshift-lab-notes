@@ -19,6 +19,68 @@ Four broken apps. They are original practice tasks, not exam questions. Allow **
 4. Follow the traffic: pod, endpoints, Service, Route.
 5. Fix one thing, then look again. There may be another fault behind it.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                         A METHOD FOR EVERY BROKEN APP
+================================================================================
+
+[ 1. LOOK ]
+===========
+Purpose: Collect the clues before you change anything.
+
+  A USER REPORTS A PROBLEM
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Status                                                                    │
+│    - oc get pods                                                             │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. What Does OpenShift Say?                                                  │
+│    - oc describe, and oc get events                                          │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. What Does the App Say?                                                    │
+│    - oc logs --previous                                                      │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Follow the Traffic                                                        │
+│    - Pod, endpoints, Service, Route.                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. FIX ]
+==========
+Purpose: Change one thing at a time.
+
+  YOU HAVE ONE CAUSE
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Fix One Thing                                                             │
+│    - Don't change any SCC, and don't delete a policy.                        │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Test Again                                                                │
+│      It works      : finished                                                │
+│      It's still bad: go back to section 1. There may be another fault.       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Answers
 
 <details><summary>1: orders</summary>

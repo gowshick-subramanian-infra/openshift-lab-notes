@@ -74,6 +74,88 @@ For a Deployment with a ReadWriteOnce volume, use the `Recreate` strategy, so th
 - Mounting a volume over a folder hides the files the image had there.
 - StatefulSet PVCs stay by default when you delete the StatefulSet.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                        CHANGE A SETTING, KEEP THE DATA
+================================================================================
+
+[ 1. CHANGE A SETTING ]
+=======================
+Purpose: Make sure that the app sees the new value.
+
+  YOU CHANGE A CONFIGMAP
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. How Does the App Use It?                                                  │
+│      Environment variable : restart the pods                                 │
+│      Mounted file         : it changes by itself after a short delay         │
+│      Mounted with subPath : restart the pods                                 │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Restart                                                                   │
+│    - oc rollout restart deployment/<NAME>                                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. KEEP THE DATA ]
+====================
+Purpose: Give the app a disk.
+
+  THE APP NEEDS STORAGE
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. PVC                                                                       │
+│    - The app team asks for a size and an access mode.                        │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. StorageClass                                                              │
+│    - Creates the PV automatically.                                           │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Pod                                                                       │
+│    - Mounts the PVC. The data stays when the pod is replaced.                │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 3. THE PVC STAYS PENDING ]
+============================
+Purpose: Check in this order.
+
+  oc describe pvc <NAME>
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. "waiting for first consumer"                                              │
+│    - Normal. It binds when a pod uses it.                                    │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. StorageClass                                                              │
+│    - No default class, or the name is misspelled?                            │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Access Mode                                                               │
+│    - Does the class support the one you asked for?                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Try it
 
 **Task 1.** Apply [lab/settings.yaml](lab/settings.yaml). Change `MODE` to `live` and make the app see it.

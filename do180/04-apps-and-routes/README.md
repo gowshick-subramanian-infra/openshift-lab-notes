@@ -78,6 +78,87 @@ You may still see `DeploymentConfig` in old projects. It is deprecated, so use a
 - Testing with `http://` when the Route only accepts HTTPS.
 - Exposing the Deployment and thinking it is public. `oc expose deployment` makes a Service. `oc expose service` makes a Route.
 
+## The flow in one view
+
+The same steps as plain text, so you can copy them into your own notes.
+
+```text
+================================================================================
+                           HOW TRAFFIC REACHES MY APP
+================================================================================
+
+[ 1. THE NORMAL PATH ]
+======================
+Purpose: Follow a request from the browser.
+
+  THE BROWSER OPENS THE ADDRESS
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. DNS                                                                       │
+│    - Turns the host name into the address of the router.                     │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Router                                                                    │
+│    - Reads the Route: which Service does this host name belong to?           │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. Service                                                                   │
+│    - Its selector decides which pods belong to it.                           │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Pod                                                                       │
+│    - The router sends the request straight to the IP of a Ready pod.         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+[ 2. THE ROUTE RETURNS 503 ]
+============================
+Purpose: Check in this order.
+
+  THE ROUTER FOUND NO WORKING POD
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 1. Pods                                                                      │
+│    - oc get pods --show-labels                                               │
+│    - Running AND Ready?                                                      │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 2. Endpoints                                                                 │
+│    - oc get endpointslices -l kubernetes.io/service-name=web                 │
+│    - None: compare the Service selector with the pod labels.                 │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 3. targetPort                                                                │
+│    - Is it the port that the app listens on?                                 │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 4. Route                                                                     │
+│    - oc describe route web                                                   │
+└──────┬───────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 5. NetworkPolicy                                                             │
+│    - Is the router allowed in?                                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+```
+
 ## Try it
 
 **Task 1.** Apply [lab/web.yaml](lab/web.yaml) and open the app with `curl`.
